@@ -52,7 +52,7 @@ Slidev discovers the components automatically. Do not copy Vue files into the de
 | Guided concept that needs extra written invariants, snippets, or direct step-jump tabs *(optional)* | **Slidev split slide:** `layout: full` + `flex` container pairing `<ArchifyStory fill hide-loop />` with `<StorySidePanel width="260px" />` (or a custom Vue sidebar)—use only when requested or when the concept genuinely benefits from side-panel context |
 | Live hover Intent Trace or before/after semantic architecture diff | **Slidev Viewer slide:** `layout: full` + `<ArchifyViewer />` over `archify render` or `archify compare architecture` |
 | Diagram synchronized with native Slidev UI (Shiki code, custom Vue cards) | **Side-by-side Slidev slide:** standard grid sharing `$clicks` between `<ArchifyStory />` and Slidev/Vue components |
-| Long-form, scrollable ADR, postmortem, runbook, or comparison doc | **Archify Explainer (`*.archify.md`):** compiled with `archify finalize explainer`, embedded inside a `layout: full` Slidev slide via `<ArchifyExplainer />` (light theme default, white-labeled, no user toggles) or linked standalone |
+| Long-form, scrollable ADR, postmortem, runbook, or comparison doc | **Archify Explainer (`*.archify.md`):** compiled with `archify finalize explainer`, embedded inside a `layout: full` Slidev slide via `<ArchifyExplainer />` (follows Slidev's theme, white-labeled, no user toggles) or linked standalone |
 | Multi-level clickable drill-down (`Overview → Platform → API`) | **Standalone Viewer link** outside Slidev (keeps browser Back and full Viewer toolbar without Slidev arrow conflicts) |
 | Preview thumbnail for a card grid or deck index *(optional)* | **Static + zero-JS animated SVG pair** (`export-svg --animate-flow` or `story svg --still`) swapped on card hover |
 
@@ -62,6 +62,8 @@ Slidev discovers the components automatically. Do not copy Vue files into the de
 - `ArchifyViewer` — Interactive diagram or architecture delta (`<name>.html`), with Left/Right arrow events you can wire to Slidev navigation.
 - `ArchifyExplainer` — Scrollable explainer (`<name>.explainer.html`) with **Step through**, interactive checklists, and configurable branding and controls.
 - `StorySidePanel` — **Optional** beat guide with captions, jump tabs, and Prev/Next controls. It takes a `beats` array rather than an HTML file. Include it only when requested or when it adds useful context beyond the story captions.
+
+All components default to `theme="auto"`, following Slidev's current light/dark mode, including `colorSchema: auto` and live toggles. Set `theme="light"` or `theme="dark"` to override. Viewer and Explainer support `fill` for sized flex/grid cells; omit it for their default full-bleed positioning. Viewer and Story also accept an optional reactive `preset`; leave it unset to preserve the artifact's generated preset.
 
 ## Reference Guides & Examples (Read as Needed)
 

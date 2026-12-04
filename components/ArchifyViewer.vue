@@ -1,26 +1,52 @@
-<script setup>
-import { ref } from 'vue'
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { forwardFrameKeys, setFrameTheme, useArchifyTheme, type ArchifyTheme } from './archify'
 
-const props = defineProps({
-  name: { type: String, required: true },
-  title: { type: String, required: true },
-  allowDrilldown: Boolean,
-})
-const emit = defineEmits(['next', 'previous'])
-const src = `${import.meta.env.BASE_URL}diagrams/${props.name}.html?theme=dark&present=1`
+const props = withDefaults(defineProps<{
+  name: string
+  title: string
+  allowDrilldown?: boolean
+  theme?: ArchifyTheme
+  fill?: boolean
+  preset?: string
+  errorHint?: string
+}>(), { theme: 'auto', errorHint: 'The diagram did not load. Re-generate the Archify diagrams and reload the deck.' })
+const emit = defineEmits<{ next: []; previous: [] }>()
+const resolvedTheme = useArchifyTheme(() => props.theme)
+const src = `${import.meta.env.BASE_URL}diagrams/${props.name}.html?present=1`
+const frame = ref<HTMLIFrameElement | null>(null)
 const ready = ref(false)
 const error = ref(false)
+let initialPreset: string | undefined
 
-function prepareViewer(event) {
-  const doc = event.currentTarget.contentDocument
+watch(resolvedTheme, (theme) => setFrameTheme(frame, theme))
+watch(() => props.preset, (preset) => {
+  const doc = frame.value?.contentDocument
+  if (doc) applyPreset(doc, preset ?? initialPreset)
+})
+
+function applyPreset(doc: Document, preset: string | undefined) {
+  const runtime = (doc.defaultView as (Window & { Archify?: { preset?: { apply: (preset: string) => boolean } } }) | null)?.Archify
+  if (preset && runtime?.preset?.apply(preset)) return
+  const elements = [doc.documentElement, ...doc.querySelectorAll<SVGElement>('.diagram-container > svg')]
+  for (const element of elements) {
+    if (preset) element.dataset.preset = preset
+    else delete element.dataset.preset
+  }
+}
+
+function prepareViewer(event: Event) {
+  const doc = (event.currentTarget as HTMLIFrameElement).contentDocument
   const isStandard = Boolean(doc?.querySelector('.diagram-container > svg'))
   const isDelta = Boolean(doc?.querySelector('main.proof-page section.canvas[data-view="delta"] > svg'))
-  if (!isStandard && !isDelta) {
+  if (!doc || (!isStandard && !isDelta)) {
     error.value = true
     return
   }
+  doc.documentElement.dataset.theme = resolvedTheme.value
+  initialPreset = doc.documentElement.dataset.preset
+  if (props.preset) applyPreset(doc, props.preset)
   if (props.allowDrilldown && isStandard) {
-    doc.documentElement.dataset.theme = 'dark'
     doc.documentElement.dataset.present = 'true'
   }
   // The Viewer's embed mode hides chrome but also disables hover previews.
@@ -65,21 +91,15 @@ function prepareViewer(event) {
       ${hideNavChrome} { display: none !important; }
     `
   doc.head.append(style)
-  doc.addEventListener('keydown', (event) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
-      || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
-    event.preventDefault()
-    event.stopPropagation()
-    emit(event.key === 'ArrowLeft' ? 'previous' : 'next')
-  }, { capture: true })
+  forwardFrameKeys(doc, (direction) => direction === 'next' ? emit('next') : emit('previous'))
   ready.value = true
 }
 </script>
 
 <template>
-  <div class="viewer">
-    <p v-if="error" role="alert">The diagram did not load. Run npm run diagrams and reload the deck.</p>
-    <iframe v-else :src="src" :title="title" :class="{ ready }" @load="prepareViewer" />
+  <div class="viewer" :class="{ fill }" :data-theme="resolvedTheme">
+    <p v-if="error" role="alert">{{ errorHint }}</p>
+    <iframe v-else ref="frame" :src="src" :title="title" :class="{ ready }" @load="prepareViewer" />
   </div>
 </template>
 
@@ -87,8 +107,22 @@ function prepareViewer(event) {
 .viewer {
   position: absolute;
   inset: 0;
-  background: #0b1220;
-  color: #e2e8f0;
+  background: var(--archify-bg, #f4f5f7);
+  color: var(--archify-text, #111827);
+}
+
+.viewer[data-theme="dark"] {
+  background: var(--archify-bg, #0b1220);
+  color: var(--archify-text, #e2e8f0);
+}
+
+.viewer.fill {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
 }
 
 iframe {

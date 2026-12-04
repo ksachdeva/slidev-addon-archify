@@ -1,6 +1,7 @@
 ---
 theme: default
 title: Inside an AI Agent Turn
+colorSchema: auto
 addons:
   - '@/..'
 fonts:
@@ -19,13 +20,18 @@ An interactive showcase for `slidev-addon-archify`. Explore how an agent handles
 layout: full
 ---
 
-<ArchifyViewer name="agent-turn-baseline" title="AI Agent Runtime — Baseline" @next="$nav.next()" @previous="$nav.prev()" />
+<div class="absolute inset-0 flex flex-col">
+  <header class="px-4 py-2">AI Agent Runtime: Baseline</header>
+  <div class="flex-1 min-h-0">
+    <ArchifyViewer fill allow-drilldown name="agent-turn-baseline" title="AI Agent Runtime — Baseline" @next="$nav.next()" @previous="$nav.prev()" />
+  </div>
+</div>
 
 ---
 layout: full
 ---
 
-<ArchifyViewer name="agent-turn-optimized" title="AI Agent Runtime — Optimized" @next="$nav.next()" @previous="$nav.prev()" />
+<ArchifyViewer name="agent-turn-optimized" title="AI Agent Runtime — Optimized" preset="blueprint" @next="$nav.next()" @previous="$nav.prev()" />
 
 ---
 layout: full
@@ -81,9 +87,30 @@ layout: full
 title: What holds up the agent's answer?
 ---
 
-<ArchifyExplainer
-  name="agent-turn-latency"
-  title="What holds up the agent's answer?"
-  @next="$nav.next()"
-  @previous="$nav.prev()"
+<div class="absolute inset-0 flex flex-col">
+  <header class="px-4 py-2">What holds up the agent's answer?</header>
+  <div class="flex-1 min-h-0">
+    <ArchifyExplainer
+      fill
+      name="agent-turn-latency"
+      title="What holds up the agent's answer?"
+      @next="$nav.next()"
+      @previous="$nav.prev()"
+    />
+  </div>
+</div>
+
+---
+layout: full
+title: From fan-out to grounded answer
+clicks: 2
+---
+
+<ArchifyStory
+  name="agent-turn-fanout"
+  title="Full-bleed fan-out story"
+  :step="$clicks"
+  :active="$page === $nav.currentPage"
+  preset="blueprint"
+  full-bleed
 />

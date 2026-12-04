@@ -25,7 +25,7 @@ Use Archify's `explainer` type (via the `archify` skill) when a concept is bette
 
   <ArchifyExplainer name="checkout-retry-storm" title="Checkout Retry Storm Explainer" @previous="$nav.prev()" @next="$nav.next()" />
   ```
-  - Defaults: **`theme="light"`**, `style-preset="clean"`, **no user-facing toggle bar**.
+  - Defaults: **`theme="auto"`** follows Slidev's light/dark mode, `style-preset="clean"`, **no user-facing toggle bar**. Set `theme="light"` to force the former default, and use `fill` inside a sized flex or grid cell.
   - White-labeling via same-origin `@load` CSS injection (using `.js`-prefixed selectors to beat Archify's `.js .interactive { display: initial !important }` rule): hides `.colophon` (Archify branding/footer), `.theme-controls`, `.style-menu`, `.export-menu` (collapsing `.masthead .tools`), `.ask-button, .ask-floating` (Archify's agent-revision prompt button), and `.explore-button` (`Open interactive view`) by default, while keeping `.walk-start` (`▶ Step through`), hover spotlighting, interactive checklists, and step-link click-to-open-modal live. All flags (`theme`, `style-preset`, `hide-branding`, `hide-theme-toggle`, `hide-style-menu`, `hide-export`, `hide-ask`, `hide-explore`, `hide-walk`, `allow-diagram-modal`) are author-time props—pass `:allow-diagram-modal="false"` to keep step hover spotlighting while preventing clicks from opening the interactive Viewer modal.
   - Can also be linked directly as a standalone HTML page if needed.
 

@@ -1,30 +1,34 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
+import { useArchifyTheme, type ArchifyTheme, type StoryBeat } from './archify'
 
-const props = defineProps({
-  topic: { type: String, required: true },
-  step: { type: Number, required: true },
-  beats: { type: Array, required: true },
-  width: { type: String, default: '260px' },
-})
+const props = withDefaults(defineProps<{
+  topic: string
+  step: number
+  beats: StoryBeat[]
+  width?: string
+  theme?: ArchifyTheme
+}>(), { width: '260px', theme: 'auto' })
 
-const emit = defineEmits(['select', 'prev', 'next'])
+const emit = defineEmits<{ select: [index: number]; prev: []; next: [] }>()
+const resolvedTheme = useArchifyTheme(() => props.theme)
 const currentIndex = computed(() => Math.max(0, Math.min(props.step, props.beats.length - 1)))
 const current = computed(() => props.beats[currentIndex.value])
 
-function onSelect(index, event) {
+function onSelect(index: number, event: MouseEvent) {
   emit('select', index)
-  if (event.detail > 0) event.currentTarget.blur()
+  if (event.detail > 0) (event.currentTarget as HTMLButtonElement).blur()
 }
 
-function onNav(dir, event) {
-  emit(dir)
-  if (event.detail > 0) event.currentTarget.blur()
+function onNav(dir: 'prev' | 'next', event: MouseEvent) {
+  if (dir === 'prev') emit('prev')
+  else emit('next')
+  if (event.detail > 0) (event.currentTarget as HTMLButtonElement).blur()
 }
 </script>
 
 <template>
-  <aside class="side-panel" :style="{ width }" aria-label="Slide beat guide">
+  <aside class="side-panel" :style="{ width }" :data-theme="resolvedTheme" aria-label="Slide beat guide">
     <header class="panel-header">
       <div class="panel-eyebrow">{{ topic }}</div>
       <div class="panel-progress">{{ currentIndex + 1 }} / {{ beats.length }}</div>
@@ -44,7 +48,7 @@ function onNav(dir, event) {
       </button>
     </nav>
 
-    <div class="panel-body">
+    <div v-if="current" class="panel-body">
       <div class="panel-tag">{{ current.tag }}</div>
       <h2 class="panel-title">{{ current.title }}</h2>
       <p class="panel-summary">{{ current.summary }}</p>
@@ -77,6 +81,15 @@ function onNav(dir, event) {
 
 <style scoped>
 .side-panel {
+  --panel-bg: var(--archify-surface, #f8fafc);
+  --panel-text: var(--archify-text, #1e293b);
+  --panel-muted: #526379;
+  --panel-heading: #0f172a;
+  --panel-accent: #036b99;
+  --panel-accent-text: #ffffff;
+  --panel-subtle: #e2e8f0;
+  --panel-code: #e8f1f5;
+  --panel-border: var(--archify-border, #cbd5e1);
   flex: 0 0 auto;
   height: 100%;
   box-sizing: border-box;
@@ -84,10 +97,22 @@ function onNav(dir, event) {
   flex-direction: column;
   gap: 0.55rem;
   padding: 0.75rem 0.85rem;
-  background: #0f172a;
-  color: #e2e8f0;
-  border-left: 1px solid rgba(148, 163, 184, 0.2);
+  background: var(--panel-bg);
+  color: var(--panel-text);
+  border-left: 1px solid var(--panel-border);
   font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+.side-panel[data-theme="dark"] {
+  --panel-bg: var(--archify-surface, #0f172a);
+  --panel-text: var(--archify-text, #e2e8f0);
+  --panel-muted: #94a3b8;
+  --panel-heading: #f8fafc;
+  --panel-accent: #38bdf8;
+  --panel-accent-text: #0b1220;
+  --panel-subtle: #1e293b;
+  --panel-code: #020617;
+  --panel-border: var(--archify-border, #475569);
 }
 
 .panel-header {
@@ -107,7 +132,7 @@ function onNav(dir, event) {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #38bdf8;
+  color: var(--panel-accent);
 }
 
 .panel-progress {
@@ -115,10 +140,10 @@ function onNav(dir, event) {
   white-space: nowrap;
   font-size: 0.72rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--panel-muted);
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.14);
+  background: var(--panel-subtle);
 }
 
 .panel-tabs {
@@ -130,9 +155,9 @@ function onNav(dir, event) {
 .panel-tab {
   padding: 0.22rem 0;
   border-radius: 6px;
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  background: rgba(15, 23, 42, 0.8);
-  color: #94a3b8;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+  color: var(--panel-muted);
   font-size: 0.68rem;
   font-weight: 700;
   cursor: pointer;
@@ -140,14 +165,14 @@ function onNav(dir, event) {
 }
 
 .panel-tab.visited {
-  color: #cbd5e1;
-  border-color: rgba(56, 189, 248, 0.35);
+  color: var(--panel-text);
+  border-color: var(--panel-accent);
 }
 
 .panel-tab.active {
-  background: #38bdf8;
-  border-color: #38bdf8;
-  color: #0b1220;
+  background: var(--panel-accent);
+  border-color: var(--panel-accent);
+  color: var(--panel-accent-text);
 }
 
 .panel-body {
@@ -164,7 +189,7 @@ function onNav(dir, event) {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: var(--panel-muted);
 }
 
 .panel-title {
@@ -172,14 +197,14 @@ function onNav(dir, event) {
   font-size: 0.98rem;
   font-weight: 700;
   line-height: 1.25;
-  color: #f8fafc;
+  color: var(--panel-heading);
 }
 
 .panel-summary {
   margin: 0;
   font-size: 0.77rem;
   line-height: 1.45;
-  color: #cbd5e1;
+  color: var(--panel-text);
 }
 
 .panel-section {
@@ -194,7 +219,7 @@ function onNav(dir, event) {
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #7dd3fc;
+  color: var(--panel-accent);
 }
 
 .panel-list {
@@ -205,18 +230,18 @@ function onNav(dir, event) {
   gap: 0.28rem;
   font-size: 0.74rem;
   line-height: 1.38;
-  color: #e2e8f0;
+  color: var(--panel-text);
 }
 
 .panel-code {
   margin: 0.1rem 0 0;
   padding: 0.5rem 0.6rem;
   border-radius: 8px;
-  background: #020617;
-  border: 1px solid rgba(56, 189, 248, 0.22);
+  background: var(--panel-code);
+  border: 1px solid var(--panel-border);
   font-size: 0.68rem;
   line-height: 1.4;
-  color: #bae6fd;
+  color: var(--panel-text);
   overflow-x: auto;
 }
 
@@ -232,9 +257,9 @@ function onNav(dir, event) {
   font-size: 0.66rem;
   padding: 0.16rem 0.45rem;
   border-radius: 999px;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  color: #bae6fd;
+  background: var(--panel-subtle);
+  border: 1px solid var(--panel-border);
+  color: var(--panel-text);
 }
 
 .panel-footer {
@@ -243,12 +268,12 @@ function onNav(dir, event) {
   justify-content: space-between;
   gap: 0.4rem;
   padding-top: 0.55rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  border-top: 1px solid var(--panel-border);
 }
 
 .panel-hint {
   font-size: 0.64rem;
-  color: #64748b;
+  color: var(--panel-muted);
   text-align: center;
   white-space: nowrap;
 }
@@ -258,18 +283,18 @@ function onNav(dir, event) {
   white-space: nowrap;
   padding: 0.25rem 0.6rem;
   border-radius: 7px;
-  border: 1px solid rgba(148, 163, 184, 0.3);
+  border: 1px solid var(--panel-border);
   background: transparent;
-  color: #e2e8f0;
+  color: var(--panel-text);
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .panel-nav.primary {
-  background: #38bdf8;
-  border-color: #38bdf8;
-  color: #0b1220;
+  background: var(--panel-accent);
+  border-color: var(--panel-accent);
+  color: var(--panel-accent-text);
 }
 
 .panel-nav:disabled {

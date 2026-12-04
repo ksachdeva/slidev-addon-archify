@@ -75,7 +75,13 @@ layout: full
 />
 ```
 
-The event handlers keep the left and right arrow keys working when the viewer has focus.
+The event handlers keep Left/Right and Space/Shift+Space navigation working when the viewer has focus. Editable fields and Space on interactive controls retain their usual behavior. Slidev's D and O shortcuts also work from the iframe.
+
+All four components accept `theme="auto"` (the default), `theme="light"`, or `theme="dark"`. Auto follows Slidev's current theme, including live changes with `colorSchema: auto`, without reloading the iframe. The explainer previously defaulted to light; specify `theme="light"` to retain that behavior. Theme-aware wrapper colors can be overridden with `--archify-bg`, `--archify-surface`, `--archify-text`, and `--archify-border` where applicable.
+
+`ArchifyViewer` and `ArchifyExplainer` default to full-bleed positioning. Use `fill` to occupy a sized flex or grid cell alongside headers, footers, or other content, as in the showcase. `ArchifyStory` supports both `fill` and `full-bleed`.
+
+`ArchifyViewer` and `ArchifyStory` accept an optional reactive `preset` (for example `classic`, `signal-flow`, `blueprint`, or `editorial`); without it, the generated artifact's preset is retained. `ArchifyExplainer` uses `style-preset` instead. All three iframe components accept an optional `error-hint` to customize their load failure message.
 
 [![ArchifyViewer showing the optimized agent runtime architecture](docs/screenshots/agent-turn-optimized.png)](https://ksachdeva.github.io/slidev-addon-archify/#/3)
 
@@ -149,7 +155,9 @@ pnpm install
 pnpm dev
 ```
 
-The preview deck, [`showcase/slides.md`](showcase/slides.md), loads the addon from the repository root. Run `pnpm build` to build the preview into `showcase/dist/`.
+The preview deck, [`showcase/slides.md`](showcase/slides.md), loads the addon from the repository root. Run `pnpm typecheck` to check component types and `pnpm build` to build the preview into `showcase/dist/`.
+
+Run `pnpm exec playwright install chromium` once, then `pnpm test` for browser regression tests. To use an existing Chromium installation, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its executable path.
 
 The showcase keeps its diagram and story JSON and explainer Markdown in `showcase/diagrams/`. After editing them, run `pnpm diagrams` and commit the sources together with the regenerated HTML in `showcase/public/diagrams/`. The script uses the Archify skill installed in `.agents/skills/archify` by default; set `ARCHIFY_CLI` to use another installation.
 

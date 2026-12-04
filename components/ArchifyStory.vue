@@ -1,37 +1,53 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useArchifyTheme, type ArchifyTheme } from './archify'
 
-const props = defineProps({
-  name: { type: String, required: true },
-  title: { type: String, required: true },
-  step: { type: Number, required: true },
-  active: { type: Boolean, required: true },
-  loopByDefault: Boolean,
-  fullBleed: Boolean,
-  fill: Boolean,
-  hideLoop: Boolean,
-})
+const props = withDefaults(defineProps<{
+  name: string
+  title: string
+  step: number
+  active: boolean
+  loopByDefault?: boolean
+  fullBleed?: boolean
+  fill?: boolean
+  hideLoop?: boolean
+  theme?: ArchifyTheme
+  preset?: string
+  errorHint?: string
+}>(), { theme: 'auto', errorHint: 'The diagram did not load. Re-generate the Archify diagrams and reload the deck.' })
 
-const frame = ref(null)
+interface StoryStage {
+  pause(): void
+  play(): void
+  seek(time: number): void
+  state(): { duration: number; time: number; steps: { at: number }[] }
+  setTheme?(theme: 'light' | 'dark'): void
+  setPreset?(preset: string): void
+}
+
+const frame = ref<HTMLIFrameElement | null>(null)
+const resolvedTheme = useArchifyTheme(() => props.theme)
 const ready = ref(false)
 const error = ref('')
 const loopStep = ref(props.loopByDefault)
 const canReplay = computed(() => ready.value && props.active && props.step > 0)
 const src = `${import.meta.env.BASE_URL}diagrams/${props.name}.stage.html`
-let stage
-let animationFrame
-let replayTimer
+let stage: StoryStage | undefined
+let animationFrame: number | undefined
+let replayTimer: ReturnType<typeof setTimeout> | undefined
+let initialPreset: string | undefined
 
 function stop() {
-  cancelAnimationFrame(animationFrame)
+  if (animationFrame !== undefined) cancelAnimationFrame(animationFrame)
   clearTimeout(replayTimer)
   stage?.pause()
 }
 
-function showStep(animate) {
+function showStep(animate: boolean) {
   if (!stage) return
   stop()
   const { duration, steps } = stage.state()
+  if (!steps.length) return
   const index = Math.max(0, Math.min(props.step, steps.length - 1))
   const start = steps[index].at
   // Hold before the caption fades out at the end of the beat.
@@ -44,6 +60,7 @@ function showStep(animate) {
   stage.seek(start)
   stage.play()
   const untilEnd = () => {
+    if (!stage) return
     if (stage.state().time >= end) {
       stop()
       stage.seek(end)
@@ -60,14 +77,14 @@ function replayStep() {
   if (canReplay.value) showStep(true)
 }
 
-function toggleLoop(event) {
+function toggleLoop(event: MouseEvent) {
   loopStep.value = !loopStep.value
   showStep(loopStep.value)
   // Slidev suppresses arrow navigation while a button has focus.
-  if (event.detail > 0) event.currentTarget.blur()
+  if (event.detail > 0) (event.currentTarget as HTMLButtonElement).blur()
 }
 
-function onReplayKey(event) {
+function onReplayKey(event: KeyboardEvent) {
   if (!canReplay.value || !frame.value?.getClientRects().length || event.defaultPrevented
     || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
     || event.key.toLowerCase() !== 'r') return
@@ -79,12 +96,15 @@ function onReplayKey(event) {
 
 function loadStage() {
   stop()
-  stage = frame.value.contentWindow.ArchifyStoryStage
-  if (!stage) {
-    error.value = 'The diagram did not load. Run npm run diagrams and reload the deck.'
+  const doc = frame.value?.contentDocument
+  stage = (frame.value?.contentWindow as (Window & { ArchifyStoryStage?: StoryStage }) | null)?.ArchifyStoryStage
+  if (!stage || !doc) {
+    error.value = props.errorHint
     return
   }
-  const doc = frame.value.contentDocument
+  initialPreset = doc.documentElement.dataset.preset
+  stage.setTheme?.(resolvedTheme.value)
+  if (props.preset) stage.setPreset?.(props.preset)
   const style = doc.createElement('style')
   // Slidev preloads hidden slides. CSS animations recreated on reveal must start paused.
   style.textContent = `
@@ -101,8 +121,12 @@ function loadStage() {
   ready.value = true
 }
 
+watch(resolvedTheme, (theme) => stage?.setTheme?.(theme))
+watch(() => props.preset, (preset) => {
+  if (preset ?? initialPreset) stage?.setPreset?.((preset ?? initialPreset)!)
+})
 watch(
-  () => [props.step, props.active],
+  () => [props.step, props.active] as const,
   ([step, active], [previousStep, wasActive]) => {
     if (!active) loopStep.value = props.loopByDefault
     showStep(active && wasActive && (loopStep.value || step === previousStep + 1))
@@ -117,7 +141,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div :class="{ 'full-bleed': fullBleed, 'fill-stage': fill }">
+  <div class="story" :class="{ 'full-bleed': fullBleed, 'fill-stage': fill }" :data-theme="resolvedTheme">
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-else>
       <button v-if="!hideLoop" class="loop" type="button" :aria-pressed="loopStep" :disabled="!ready || !active" @click="toggleLoop">
@@ -136,6 +160,21 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.story {
+  --story-bg: var(--archify-bg, #f4f5f7);
+  --story-text: var(--archify-text, #111827);
+  --story-surface: var(--archify-surface, #ffffff);
+  --story-border: var(--archify-border, #94a3b8);
+  color: var(--story-text);
+}
+
+.story[data-theme="dark"] {
+  --story-bg: var(--archify-bg, #0b1220);
+  --story-text: var(--archify-text, #e2e8f0);
+  --story-surface: var(--archify-surface, #0b1220);
+  --story-border: var(--archify-border, #64748b);
+}
+
 iframe {
   display: block;
   width: min(100%, 700px);
@@ -155,9 +194,11 @@ iframe {
   display: block;
   margin: 0 auto 0.4rem;
   padding: 0.15rem 0.65rem;
-  border: 1px solid currentColor;
+  border: 1px solid var(--story-border);
   border-radius: 0.45rem;
   font-size: 0.8rem;
+  background: var(--story-surface);
+  color: var(--story-text);
 }
 
 .loop:not(:disabled) {
@@ -176,8 +217,7 @@ iframe {
 .full-bleed {
   position: absolute;
   inset: 0;
-  background: #0b1220;
-  color: #e2e8f0;
+  background: var(--story-bg);
 }
 
 .fill-stage {
@@ -186,8 +226,7 @@ iframe {
   height: 100%;
   min-width: 0;
   min-height: 0;
-  background: #0b1220;
-  color: #e2e8f0;
+  background: var(--story-bg);
 }
 
 .full-bleed iframe,
@@ -205,6 +244,6 @@ iframe {
   top: 0.4rem;
   right: 0.75rem;
   margin: 0;
-  background: #0b1220;
+  background: var(--story-surface);
 }
 </style>
